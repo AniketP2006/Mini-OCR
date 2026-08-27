@@ -1,0 +1,63 @@
+================================================================================
+                    COMMAND HELP & QUICK REFERENCE GUIDE
+================================================================================
+
+1. Environment & Setup Commands:
+--------------------------------
+# Activate Virtual Environment:
+Windows (PowerShell):   .\.venv\Scripts\Activate.ps1
+Windows (Command Prompt): .venv\Scripts\activate.bat
+Linux / macOS:          source .venv/bin/activate
+
+# Install Project Dependencies:
+pip install -r requirements.txt
+
+
+2. Running the Consumer GUI Application:
+----------------------------------------
+python main.py
+
+
+3. Running the Headless CLI (For AI Integration & Scripts):
+----------------------------------------------------------
+# Direct Stdout output (pipeable to other tools or LLMs):
+python cli.py --image path/to/image.png
+
+# Save output to plain text (.txt):
+python cli.py --image path/to/image.png --output result.txt
+
+# Save output to structured JSON (coordinates, confidence, metadata):
+python cli.py --image path/to/image.png --format json --output result.json
+
+# Save output to Markdown (.md):
+python cli.py --image path/to/image.png --format md --output result.md
+
+# Preprocessing enabled:
+python cli.py --image path/to/image.png --preprocess --output result.txt
+
+
+4. Building Standalone Executables / Installers (Optional):
+----------------------------------------------------------
+# Install PyInstaller:
+pip install pyinstaller
+
+# Build Standalone Consumer GUI App (no console popup):
+pyinstaller build_specs/ocr_gui.spec
+
+# Build Standalone Headless CLI Single-File Binary (for AI pipelines):
+pyinstaller build_specs/ocr_cli.spec
+
+
+5. Headless Python API for AI Integration:
+-----------------------------------------
+from core.headless_service import HeadlessOCRService
+
+ocr = HeadlessOCRService()
+
+# 1. Get raw text string directly (Zero LLM vision tokens needed):
+text = ocr.extract_text("invoice.png")
+
+# 2. Get structured result with bounding boxes:
+result = ocr.process("invoice.png")
+print("Confidence:", result.average_confidence)
+print("Blocks detected:", len(result.blocks))

@@ -1,0 +1,65 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Virtual Environments
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Antigravity & AI Agent Artifacts / Internal Configs
+.agents/
+.agent/
+_agents/
+_agent/
+.gemini/
+PLAN.md
+test-tool.json
+test_artifacts/
+
+# Sensitive Information & Credentials
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.secret
+secrets.json
+config.local.json
+credentials.json
+
+# Build & Distribution Artifacts (PyInstaller / Setuptools)
+build/
+dist/
+*.spec.bak
+*.egg-info/
+*.egg
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+
+# Operating System & IDE Artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Logs & Temporary Files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
