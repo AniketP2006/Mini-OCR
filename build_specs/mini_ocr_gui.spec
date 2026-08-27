@@ -46,6 +46,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=False,  # Windowed GUI application (no console popup)
+    icon='assets/icon.ico',
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

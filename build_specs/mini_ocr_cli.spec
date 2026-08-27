@@ -44,6 +44,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=True,  # Standard console executable for command line / pipes / AI tools
+    icon='assets/icon.ico',
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

@@ -62,6 +62,14 @@ class MainWindow(tk.Tk):
         self.minsize(800, 550)
         self.configure(bg=DARK_THEME["bg_dark"])
 
+        # Set Window Icon
+        icon_path = Path(__file__).resolve().parent.parent / "assets" / "icon.ico"
+        if icon_path.exists():
+            try:
+                self.iconbitmap(default=str(icon_path))
+            except Exception:
+                pass
+
         # Core app facade
         self.app = OCRApp()
         self.current_image: Optional[Image.Image] = None
