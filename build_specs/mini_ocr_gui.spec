@@ -8,6 +8,9 @@ PROJECT_ROOT = os.path.abspath(SPECPATH + '/..')
 
 datas = collect_data_files('rapidocr_onnxruntime')
 datas += collect_data_files('customtkinter')
+datas += collect_data_files('pymupdf')
+datas += collect_data_files('docx')
+datas += collect_data_files('pptx')
 
 # Include assets folder (icons, etc.)
 icon_ico_path = os.path.join(PROJECT_ROOT, 'assets', 'icon.ico')
@@ -28,7 +31,13 @@ a = Analysis(
         'PIL.ImageTk',
         'customtkinter',
         'pyperclip',
-        'cv2'
+        'cv2',
+        'pymupdf',
+        'fitz',
+        'docx',
+        'pptx',
+        'lxml',
+        'lxml.etree'
     ],
     hookspath=[],
     hooksconfig={},

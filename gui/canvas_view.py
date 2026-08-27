@@ -42,6 +42,8 @@ class ImageCanvasView(tk.Canvas):
 
         self.ocr_result: Optional[OCRResult] = None
         self.selection_box: Optional[BoundingBox] = None
+        self.pages: List[Image.Image] = []
+        self.current_page_idx: int = 0
 
         # Drag selection state
         self._drag_start_x: Optional[int] = None
@@ -57,6 +59,27 @@ class ImageCanvasView(tk.Canvas):
         self.bind("<Motion>", self._on_mouse_move)
 
         self._draw_empty_state()
+
+    def set_document_pages(self, pages: List[Image.Image], page_index: int = 0):
+        """Loads multiple document pages or presentation slides."""
+        self.pages = pages
+        self.current_page_idx = max(0, min(len(pages) - 1, page_index))
+        if self.pages:
+            self.set_image(self.pages[self.current_page_idx])
+
+    def next_page(self) -> bool:
+        if self.current_page_idx < len(self.pages) - 1:
+            self.current_page_idx += 1
+            self.set_image(self.pages[self.current_page_idx])
+            return True
+        return False
+
+    def prev_page(self) -> bool:
+        if self.current_page_idx > 0:
+            self.current_page_idx -= 1
+            self.set_image(self.pages[self.current_page_idx])
+            return True
+        return False
 
     def set_image(self, image: Image.Image):
         """Loads a new PIL Image and renders it."""

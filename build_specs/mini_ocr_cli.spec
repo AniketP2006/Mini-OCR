@@ -7,6 +7,9 @@ from PyInstaller.utils.hooks import collect_data_files
 PROJECT_ROOT = os.path.abspath(SPECPATH + '/..')
 
 datas = collect_data_files('rapidocr_onnxruntime')
+datas += collect_data_files('pymupdf')
+datas += collect_data_files('docx')
+datas += collect_data_files('pptx')
 
 icon_ico_path = os.path.join(PROJECT_ROOT, 'assets', 'icon.ico')
 
@@ -21,7 +24,13 @@ a = Analysis(
         'rapidocr_onnxruntime',
         'onnxruntime',
         'PIL',
-        'cv2'
+        'cv2',
+        'pymupdf',
+        'fitz',
+        'docx',
+        'pptx',
+        'lxml',
+        'lxml.etree'
     ],
     hookspath=[],
     hooksconfig={},

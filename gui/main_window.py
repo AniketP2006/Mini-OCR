@@ -268,28 +268,42 @@ class MainWindow(tk.Tk):
 
     def _open_file_dialog(self):
         file_path = filedialog.askopenfilename(
-            title="Open Image File",
+            title="Open Image or Document",
             filetypes=[
-                ("Image Files", "*.png *.jpg *.jpeg *.bmp *.webp *.tiff *.tif"),
+                ("All Supported Files", "*.png *.jpg *.jpeg *.bmp *.webp *.tiff *.tif *.pdf *.docx *.pptx"),
+                ("Images", "*.png *.jpg *.jpeg *.bmp *.webp *.tiff *.tif"),
+                ("Documents (*.pdf, *.docx, *.pptx)", "*.pdf *.docx *.pptx"),
                 ("All Files", "*.*")
             ]
         )
         if file_path:
-            self.load_image_from_path(Path(file_path))
+            self.load_file_from_path(Path(file_path))
 
-    def load_image_from_path(self, path: Path):
+    def load_file_from_path(self, path: Path):
         try:
-            image = ImageLoader.load(path)
-            self.current_image = image
+            pages = DocumentLoader.load_all_pages_as_images(path)
+            if not pages:
+                # Check for digital text only
+                native_text = DocumentLoader.extract_native_document_text(path)
+                if native_text:
+                    self.text_panel.set_result(OCRResult(blocks=[TextBlock(text=native_text, confidence=1.0)]))
+                    self.lbl_status.config(text=f"Loaded digital text from: {path.name}")
+                    return
+                raise ValueError("Could not extract pages or images from file.")
+
+            self.loaded_pages = pages
             self.current_image_path = path
-            self.canvas_view.set_image(image)
+            self.current_image = pages[0]
+            self.canvas_view.set_document_pages(pages, page_index=0)
+
+            page_info = f" ({len(pages)} page{'s' if len(pages) > 1 else ''})" if len(pages) > 1 else ""
             self.lbl_status.config(
-                text=f"Loaded: {path.name} ({image.width}x{image.height}px). Click 'OCR Whole Image' or drag to select area."
+                text=f"Loaded: {path.name}{page_info}. Running OCR..."
             )
             # Auto-run OCR on open
             self._run_ocr_full()
         except Exception as e:
-            messagebox.showerror("Open Image Error", f"Could not load image:\n{e}")
+            messagebox.showerror("Open Error", f"Could not load file:\n{e}")
 
     def _paste_from_clipboard(self):
         try:
