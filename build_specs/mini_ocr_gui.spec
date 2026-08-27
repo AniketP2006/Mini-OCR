@@ -1,17 +1,24 @@
 # PyInstaller Spec file for Mini_OCR GUI Application
-# Run build: pyinstaller build_specs/mini_ocr_gui.spec
+# Run build from project root: .\.venv\Scripts\pyinstaller.exe build_specs/mini_ocr_gui.spec
 
-import sys
+import os
 from PyInstaller.utils.hooks import collect_data_files
+
+PROJECT_ROOT = os.path.abspath(SPECPATH + '/..')
 
 datas = collect_data_files('rapidocr_onnxruntime')
 datas += collect_data_files('customtkinter')
 
+# Include assets folder (icons, etc.)
+icon_ico_path = os.path.join(PROJECT_ROOT, 'assets', 'icon.ico')
+if os.path.exists(icon_ico_path):
+    datas.append((os.path.join(PROJECT_ROOT, 'assets'), 'assets'))
+
 block_cipher = None
 
 a = Analysis(
-    ['main.py'],
-    pathex=['.'],
+    [os.path.join(PROJECT_ROOT, 'main.py')],
+    pathex=[PROJECT_ROOT],
     binaries=[],
     datas=datas,
     hiddenimports=[
@@ -46,7 +53,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=False,  # Windowed GUI application (no console popup)
-    icon='assets/icon.ico',
+    icon=icon_ico_path if os.path.exists(icon_ico_path) else None,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

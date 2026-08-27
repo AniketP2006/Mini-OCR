@@ -33,9 +33,10 @@ secrets.json
 config.local.json
 credentials.json
 
-# Build & Distribution Artifacts (PyInstaller / Setuptools)
+# Build & Distribution Artifacts (PyInstaller / Setuptools / Inno Setup)
 build/
 dist/
+installer_output/
 *.spec.bak
 *.egg-info/
 *.egg
