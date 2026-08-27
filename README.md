@@ -1,143 +1,173 @@
-# Mini_OCR ⚡
+# Mini_OCR
 
-A lightweight, modular, and cross-platform desktop OCR (Optical Character Recognition) application and headless CLI engine for **Windows & Linux**.
-
----
-
-## 🌟 Key Highlights
-
-- **Zero External Binaries**: Powered by an ONNX-runtime backend (`RapidOCR`), installing seamlessly via `pip` with zero external system installer dependencies.
-- **Direct Copy From Image**:
-  - **Click-to-Copy**: Click any detected word or line directly on the image to copy it instantly to the clipboard.
-  - **Snip & Copy**: Drag a selection box over any part of an image to immediately OCR and copy that region.
-- **Modern Dark UI**: Clean, high-DPI-aware dark theme with responsive image canvas, zoom, and crop tools.
-- **Two-Tier Architecture**:
-  - **Consumer Desktop App (`main.py`)**: Full-featured dark-themed desktop GUI with read-only output viewer.
-  - **Headless CLI & AI Engine (`cli.py`)**: Zero GUI dependencies, pipeable to other CLI tools, AI pipelines, and agent workflows to save vision tokens.
-- **Multi-Format Exporters**: Plain text (`.txt`), structured JSON with coordinates & confidence (`.json`), and Markdown (`.md`).
-- **Image Preprocessing Pipeline**: Built-in contrast enhancement, grayscale conversion, and adaptive Otsu binarization.
+A lightweight, modular, and cross-platform Optical Character Recognition (OCR) desktop application and headless CLI engine for Windows and Linux.
 
 ---
 
-## 📦 Project Structure
+## Overview
+
+Mini_OCR provides high-performance, offline text extraction from images without requiring external runtime binaries or third-party cloud APIs. The project features a two-tier architecture:
+
+1. **Desktop GUI Application**: An interactive desktop interface featuring native dark-theme styling, Per-Monitor High-DPI scaling, interactive bounding box click-to-copy, snip-and-copy tools, and multi-format export capabilities.
+2. **Headless CLI & AI Service**: A standalone, zero-GUI programmatic engine designed for automated pipelines, shell scripting, and AI/LLM token-reduction workflows.
+
+---
+
+## Key Features
+
+- **Zero System Binary Dependencies**: Powered by an ONNX Runtime execution backend (`RapidOCR`), installing directly via standard package managers without external executable installers.
+- **Direct Image-to-Clipboard Interactions**:
+  - **Click-to-Copy**: Click any detected bounding box directly on the image canvas to copy that specific word or phrase to the system clipboard.
+  - **Snip-and-Copy**: Drag a rectangular selection over any image region to immediately perform OCR and copy the extracted text.
+- **Modern Desktop GUI**: Built with a high-contrast dark theme, Per-Monitor v2 DPI awareness on Windows, dynamic X11/Wayland font scaling on Linux, and Lanczos image canvas resampling.
+- **Multi-Format Export**: Save recognized text as plain text (`.txt`), structured JSON with bounding box polygons and confidence metrics (`.json`), or formatted Markdown (`.md`).
+- **Image Preprocessing Pipeline**: Integrated contrast normalization, sharpening, grayscale conversion, and adaptive Otsu thresholding/binarization.
+- **AI / LLM Preprocessing**: Eliminates multimodal vision token costs by pre-extracting text on local CPU/GPU hardware before passing prompts to LLM endpoints.
+
+---
+
+## Architecture and Project Structure
 
 ```text
 Mini_OCR/
 ├── core/
-│   ├── headless_service.py  # Zero-GUI OCR service for AI / CLI integration
-│   ├── app.py               # Full application orchestrator & clipboard facade
-│   ├── models.py            # OCRResult, TextBlock, BoundingBox (with hit-testing)
-│   └── image_loader.py      # Unified multi-source loader (paths, bytes, PIL, clipboard)
-├── ocr_engine/              # Pluggable backends (RapidOCR ONNX, Tesseract, Factory)
-├── preprocessor/            # Image filters (contrast, thresholding, grayscale)
-├── exporters/               # Exporters (.txt, .json, .md)
-├── gui/                     # Modern Dark GUI (Canvas, Toast, Read-only Editor)
-├── build_specs/             # Standalone installer / binary build specs (PyInstaller)
-├── cli.py                   # Standalone Headless CLI entry point
-├── main.py                  # Consumer Desktop GUI launch script
-├── requirements.txt         # Dependencies
-├── test_suite.py            # Automated test suite
-└── LICENSE                  # MIT License
+│   ├── headless_service.py   # Headless OCR service for CLI and AI workflows (no GUI dependencies)
+│   ├── app.py                # Service orchestrator with system clipboard integration
+│   ├── models.py             # Domain models (OCRResult, TextBlock, BoundingBox)
+│   └── image_loader.py       # Unified multi-source image loader (paths, bytes, PIL, clipboard)
+├── ocr_engine/               # Pluggable OCR adapters (RapidOCR ONNX, Tesseract, Factory)
+├── preprocessor/             # Image enhancement filters (contrast, thresholding, grayscale)
+├── exporters/                # Output formatters (.txt, .json, .md)
+├── gui/                      # Desktop GUI modules (Canvas, Toast notification, Read-only Editor)
+├── build_specs/              # PyInstaller and Inno Setup build specifications
+├── assets/                   # Application icons and branding assets
+├── cli.py                    # Standalone Headless CLI entry point
+├── main.py                   # Desktop GUI entry point
+├── requirements.txt          # Python runtime dependencies
+├── test_suite.py             # Automated unit and integration test suite
+└── LICENSE                   # MIT License
 ```
 
 ---
 
-## 🚀 Quick Start
+## Installation and Setup
 
-### 1. Installation
+### Prerequisites
+
+- Python 3.9 through 3.14
+- Operating System: Windows 10/11 or Linux (Ubuntu, Debian, Fedora, Arch)
+
+### Setup Instructions
 
 ```bash
-# Clone repository
-git clone https://github.com/your-username/Mini_OCR.git
-cd Mini_OCR
+# 1. Clone the repository
+git clone https://github.com/AniketP2006/Mini-OCR.git
+cd Mini-OCR
 
-# Create and activate virtual environment
+# 2. Create and activate a virtual environment
 python -m venv .venv
-# Windows (PowerShell):
+
+# On Windows (PowerShell):
 .\.venv\Scripts\Activate.ps1
-# Linux / macOS:
+
+# On Linux / macOS:
 source .venv/bin/activate
 
-# Install dependencies
+# 3. Install required dependencies
 pip install -r requirements.txt
 ```
 
 ---
 
-### 2. Running the Desktop GUI
+## Usage Guide
+
+### 1. Launching the Desktop GUI
 
 ```bash
 python main.py
 ```
 
-- **Open Image**: Click `Open Image` or press `Ctrl + O`.
-- **Paste Screenshot**: Press `Ctrl + V` to paste screenshots directly from your clipboard.
-- **Direct Copy**: Click any word/box on the image to copy it directly.
-- **Snip & Copy**: Click `Snip & Copy` and drag over any area to auto-copy its text.
+- **Open File**: Click **Open Image** or press `Ctrl + O` to select an image (`.png`, `.jpg`, `.jpeg`, `.bmp`, `.webp`, `.tiff`).
+- **Paste Screenshot**: Press `Ctrl + V` to paste an image directly from the system clipboard.
+- **Click-to-Copy**: Click any detected word or line on the image to copy it directly.
+- **Snip-and-Copy**: Toggle the **Snip & Copy** button and drag over any portion of the image to auto-copy its text.
+- **Export**: Click **Save As...** to export to `.txt`, `.json`, or `.md`.
 
 ---
 
-### 3. Running the Headless CLI (For AI & Automation)
+### 2. Running the Headless CLI
+
+The CLI operates independently of any GUI libraries and outputs standard text directly to `stdout` or designated files.
 
 ```bash
-# Print extracted text directly to stdout:
-python cli.py --image path/to/image.png
+# Extract and print text to stdout:
+python cli.py --image path/to/document.png
 
-# Save output to a text file:
-python cli.py --image path/to/image.png --output result.txt
+# Save output to plain text:
+python cli.py --image path/to/document.png --output result.txt
 
-# Save as structured JSON (includes bounding boxes, coordinates & confidence):
-python cli.py --image path/to/image.png --format json --output result.json
+# Save structured JSON containing bounding boxes, coordinates, and confidence:
+python cli.py --image path/to/document.png --format json --output result.json
 
 # Save as formatted Markdown:
-python cli.py --image path/to/image.png --format md --output result.md
+python cli.py --image path/to/document.png --format md --output result.md
 
-# Apply image enhancement & contrast boost before OCR:
-python cli.py --image path/to/image.png --preprocess --output result.txt
+# Apply preprocessing filters (contrast enhancement and binarization):
+python cli.py --image path/to/document.png --preprocess --output result.txt
 ```
 
 ---
 
-## 🤖 Python API for AI Integration
+### 3. Programmatic Python API (AI and Automation Integration)
 
-Use `HeadlessOCRService` directly in your AI agent workflows, RAG pipelines, or scripts to avoid expensive vision API tokens:
+The `HeadlessOCRService` can be imported directly into Python applications, automated pipelines, or AI agents to process images locally without consuming multimodal vision API tokens:
 
 ```python
 from core.headless_service import HeadlessOCRService
 
+# Initialize the headless service
 ocr = HeadlessOCRService()
 
-# Extract plain text string directly (Zero LLM vision tokens needed):
-text = ocr.extract_text("receipt.png")
-print("Extracted Text:\n", text)
+# 1. Direct text extraction
+text = ocr.extract_text("invoice.png", preprocess=True)
+print("Extracted Content:\n", text)
 
-# Extract structured result with bounding boxes:
+# 2. Structured extraction with spatial metadata
 result = ocr.process("invoice.png")
-print(f"Confidence: {result.average_confidence * 100:.1f}%")
+print(f"Average Confidence: {result.average_confidence * 100:.1f}%")
 print(f"Detected Blocks: {len(result.blocks)}")
+
+for block in result.blocks:
+    print(f"[{block.confidence:.2f}] {block.text} at {block.box.coordinates}")
 ```
 
 ---
 
-## 🛠️ Building Standalone Binaries (PyInstaller)
+## Standalone Executables and Packaging
 
-To compile standalone binaries that run without requiring Python installed:
+Build standalone Windows executables using the included PyInstaller specifications:
 
 ```bash
+# Install PyInstaller
 pip install pyinstaller
 
-# Build Consumer Desktop GUI Executable:
+# Build Standalone Desktop GUI Application (Windowed, no terminal popup):
 pyinstaller build_specs/mini_ocr_gui.spec
 
-# Build Headless CLI Single-File Binary:
+# Build Standalone Headless CLI Binary (Single-file executable):
 pyinstaller build_specs/mini_ocr_cli.spec
 ```
 
-The compiled binaries will be output into the `dist/` directory.
+Compiled binaries will be generated inside the `dist/` directory.
+
+### Windows Installer (Setup.exe)
+An Inno Setup configuration script is provided at `build_specs/setup_installer.iss` to package the compiled GUI application into a standard Windows installer wizard with Desktop and Start Menu shortcuts.
 
 ---
 
-## 🧪 Running Tests
+## Verification and Testing
+
+Execute the automated test suite to verify image loading, bounding box geometry, preprocessing pipelines, OCR extraction, and exporters:
 
 ```bash
 python test_suite.py
@@ -145,6 +175,22 @@ python test_suite.py
 
 ---
 
-## 📄 License
+## Open Source Credits and Third-Party Licenses
 
-This project is licensed under the [MIT License](LICENSE).
+Mini_OCR is built with the support of the open-source software ecosystem. We acknowledge the following libraries and projects:
+
+- **RapidOCR** ([Apache License 2.0](https://github.com/RapidAI/RapidOCR/blob/main/LICENSE)): Fast and lightweight cross-platform OCR engine based on ONNX Runtime and PaddleOCR models.
+- **ONNX Runtime** ([MIT License](https://github.com/microsoft/onnxruntime/blob/main/LICENSE)): High-performance cross-platform machine learning inferencing engine developed by Microsoft.
+- **CustomTkinter** ([MIT License](https://github.com/TomSchimansky/CustomTkinter/blob/master/LICENSE)): Modern UI library for Python Tkinter developed by Tom Schimansky.
+- **Pillow (PIL Fork)** ([HPND License](https://github.com/python-pillow/Pillow/blob/main/LICENSE)): Python Imaging Library for raster graphics processing.
+- **OpenCV Python Headless** ([Apache License 2.0](https://github.com/opencv/opencv/blob/master/LICENSE)): Computer vision and image processing algorithms.
+- **Pyperclip** ([BSD 3-Clause License](https://github.com/asweigart/pyperclip/blob/master/LICENSE.txt)): Cross-platform clipboard management utility.
+- **PyTesseract** ([Apache License 2.0](https://github.com/madmaze/pytesseract/blob/master/LICENSE)): Optional Python wrapper for Google Tesseract OCR.
+
+---
+
+## License
+
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+Copyright (c) 2026 Aniket Ajay Patil. All rights reserved.
