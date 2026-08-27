@@ -3,7 +3,7 @@
 ; To compile: Open this file in Inno Setup and click "Compile" (or right click -> Compile)
 
 #define MyAppName "Mini_OCR"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "Aniket Ajay Patil"
 #define MyAppURL "https://github.com/AniketP2006/Mini-OCR"
 #define MyAppExeName "Mini_OCR.exe"
@@ -20,7 +20,7 @@ DefaultDirName={autopf}\{#MyAppName}
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 OutputDir=..\installer_output
-OutputBaseFilename=Mini_OCR_v1.0.0_Windows_Installer
+OutputBaseFilename=Mini_OCR_v1.2.0_Windows_Installer
 SetupIconFile=..\assets\icon.ico
 Compression=lzma
 SolidCompression=yes

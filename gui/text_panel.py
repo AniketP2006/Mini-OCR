@@ -125,6 +125,17 @@ class TextResultPanel(tk.Frame):
             text=f"Words: {result.word_count}  |  Confidence: {conf_pct}  |  Time: {time_str}"
         )
 
+    def set_custom_text(self, text: str):
+        """Overrides editor content with multi-page aggregated document text."""
+        self.text_editor.config(state="normal")
+        self.text_editor.delete("1.0", tk.END)
+        self.text_editor.insert(tk.END, text)
+        self.text_editor.config(state="disabled")
+        word_cnt = len(text.split())
+        self.lbl_stats.config(
+            text=f"Total Document Words: {word_cnt}"
+        )
+
     def get_text(self) -> str:
         """Returns current editor text."""
         return self.text_editor.get("1.0", tk.END).strip()

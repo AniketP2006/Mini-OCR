@@ -1,6 +1,18 @@
-# Mini_OCR
+# Mini_OCR v1.2.0
 
 A lightweight, modular, and cross-platform Optical Character Recognition (OCR) and Universal Document Text Extraction engine for Windows and Linux.
+
+---
+
+## Download Pre-Compiled Windows Releases (v1.2.0)
+
+Pre-built standalone executables for Windows 10/11 are available on the [**GitHub Releases Page**](https://github.com/AniketP2006/Mini-OCR/releases/tag/v1.2.0):
+
+| Download Package | Type | Description |
+| :--- | :--- | :--- |
+| **`Mini_OCR_v1.2.0_Windows_Installer_Setup.exe`** | **Windows Installer** | Standard installation wizard with Desktop & Start Menu shortcuts. |
+| **`Mini_OCR_v1.2.0_Windows_Portable.zip`** | **Portable GUI** | Zero-install archive. Extract anywhere and double-click `Mini_OCR.exe`. |
+| **`Mini_OCR_v1.2.0_Windows_CLI.exe`** | **Standalone CLI** | Single-file executable for terminal scripting, background workers, and AI agent skills. |
 
 ---
 
@@ -8,25 +20,26 @@ A lightweight, modular, and cross-platform Optical Character Recognition (OCR) a
 
 Mini_OCR provides high-performance, offline text extraction from **Images (PNG, JPG, BMP, TIFF, WebP)**, **PDF Documents (.pdf)**, **Microsoft Word (.docx)**, and **Microsoft PowerPoint Presentations (.pptx)** without requiring external runtime binaries or third-party cloud APIs.
 
-1. **Desktop GUI Application**: An interactive desktop interface featuring native dark-theme styling, Per-Monitor High-DPI scaling, interactive bounding box click-to-copy, snip-and-copy tools, and multi-format export capabilities.
+1. **Desktop GUI Application**: An interactive desktop interface featuring native dark-theme styling, Per-Monitor High-DPI scaling, continuous dynamic scrolling, interactive bounding box click-to-copy, snip-and-copy tools, and multi-format export capabilities.
 2. **Headless CLI & AI Service**: A standalone, zero-GUI programmatic engine designed for automated pipelines, shell scripting, and AI/LLM token-reduction workflows.
 
 ---
 
-## Key Features
+## Key Features in v1.2.0
 
 - **Multi-Format Document Support**:
   - **Images**: PNG, JPG, JPEG, BMP, WebP, TIFF, GIF.
-  - **PDF Documents (.pdf)**: High-speed rasterization (multi-page) and digital text extraction via PyMuPDF.
+  - **PDF Documents (.pdf)**: Instant native digital text block extraction (0ms OCR) + high-speed multi-page rasterization.
   - **Word Documents (.docx)**: Direct paragraph, table, and embedded image extraction via python-docx.
   - **PowerPoint Presentations (.pptx)**: Slide text, speaker notes, and embedded image extraction via python-pptx.
+- **Smart Hybrid Extraction (0ms OCR)**: Automatically detects native selectable text across PDFs, Word docs, and presentations, completely bypassing heavy neural OCR compute unless a scanned page or image is detected.
+- **Dynamic Continuous Scroll Canvas**: Smooth vertical scrolling with viewport caching and frosted glass loading overlays.
+- **Asynchronous Background OCR**: Multithreaded background processing ensures the GUI never freezes during OCR.
 - **Zero System Binary Dependencies**: Powered by an ONNX Runtime execution backend (`RapidOCR`), installing directly via standard package managers without external executable installers.
 - **Direct Image-to-Clipboard Interactions**:
-  - **Click-to-Copy**: Click any detected bounding box directly on the image canvas to copy that specific word or phrase to the system clipboard.
-  - **Snip-and-Copy**: Drag a rectangular selection over any image region to immediately perform OCR and copy the extracted text.
-- **Modern Desktop GUI**: Built with a high-contrast dark theme, Per-Monitor v2 DPI awareness on Windows, dynamic X11/Wayland font scaling on Linux, and Lanczos image canvas resampling.
-- **Multi-Format Export**: Save recognized text as plain text (`.txt`), structured JSON with bounding box polygons and confidence metrics (`.json`), or formatted Markdown (`.md`).
-- **Image Preprocessing Pipeline**: Integrated contrast normalization, sharpening, grayscale conversion, and adaptive Otsu thresholding/binarization.
+  - **Click-to-Copy**: Click any detected bounding box directly on the canvas to copy that specific word or phrase to the system clipboard.
+  - **Snip-and-Copy**: Drag a rectangular selection over any page to immediately perform OCR and copy the extracted text.
+  - **Copy All Text**: One-click aggregation and copy across all document pages.
 
 ---
 

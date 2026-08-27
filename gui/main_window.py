@@ -1,7 +1,8 @@
 import sys
+import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
-from typing import Optional
+from typing import Optional, List, Dict
 from pathlib import Path
 from PIL import Image
 
@@ -12,10 +13,8 @@ def enable_high_dpi_awareness():
     proper font/canvas scaling on Linux to prevent blurry, low-resolution rendering.
     """
     if sys.platform.startswith("win"):
-        # Windows Per-Monitor DPI awareness (v2 preferred, v1 fallback)
         try:
             import ctypes
-            # PROCESS_PER_MONITOR_DPI_AWARE_V2 = 2
             ctypes.windll.shcore.SetProcessDpiAwareness(2)
         except Exception:
             try:
@@ -27,7 +26,7 @@ def enable_high_dpi_awareness():
 
 from core.app import OCRApp
 from core.models import BoundingBox, TextBlock, OCRResult
-from core.image_loader import ImageLoader
+from core.image_loader import DocumentLoader, ImageLoader
 from ocr_engine.factory import OCREngineFactory
 from gui.canvas_view import ImageCanvasView
 from gui.text_panel import TextResultPanel
@@ -37,18 +36,18 @@ from gui.styles import DARK_THEME, FONT_MAIN, FONT_BOLD, FONT_TITLE
 
 class MainWindow(tk.Tk):
     """
-    Main application window for Desktop OCR Studio.
-    Provides sleek modern dark UI, drag & drop, selection/crop overlay,
-    direct click-to-copy from image, Snip-to-Copy tool, and multi-format saving.
+    Main application window for Mini_OCR Studio.
+    Features:
+    - Continuous dynamic scroll canvas for multi-page PDFs, Word docs, and PowerPoint slides.
+    - Background multi-threaded processing with streaming real-time text updates.
+    - Copy All text across all pages.
+    - Click-to-copy bounding boxes and Snip & Copy tools.
     """
 
     def __init__(self):
-        # Enable OS-level High-DPI awareness before Tk initialization
         enable_high_dpi_awareness()
-
         super().__init__()
 
-        # Linux / X11 & Wayland High-DPI font scaling calculation
         if sys.platform.startswith("linux"):
             try:
                 screen_dpi = self.winfo_fpixels('1i')
@@ -58,39 +57,50 @@ class MainWindow(tk.Tk):
                 pass
 
         self.title("Mini_OCR Studio")
-        self.geometry("1100x700")
-        self.minsize(800, 550)
+        self.geometry("1100x750")
+        self.minsize(800, 500)
         self.configure(bg=DARK_THEME["bg_dark"])
 
-        # Set Window Icon
-        icon_path = Path(__file__).resolve().parent.parent / "assets" / "icon.ico"
-        if icon_path.exists():
-            try:
-                self.iconbitmap(default=str(icon_path))
-            except Exception:
-                pass
+        self._set_app_icon()
 
         # Core app facade
         self.app = OCRApp()
-        self.current_image: Optional[Image.Image] = None
-        self.current_image_path: Optional[Path] = None
+        self.loaded_pages: List[Image.Image] = []
+        self.current_file_path: Optional[Path] = None
+        self.all_pages_text: Dict[int, str] = {}
+        self.is_processing: bool = False
 
         # Mode flags
         self.snip_mode = tk.BooleanVar(value=False)
         self.preprocess_enabled = tk.BooleanVar(value=False)
-        self.binarize_enabled = tk.BooleanVar(value=False)
 
         self.toast = ToastNotification(self)
 
         self._build_ui()
         self._setup_keybindings()
 
+    def _set_app_icon(self):
+        root_dir = Path(__file__).resolve().parent.parent
+        icon_ico = root_dir / "assets" / "icon.ico"
+        icon_png = root_dir / "assets" / "icon.png"
+
+        if icon_ico.exists() and sys.platform.startswith("win"):
+            try:
+                self.iconbitmap(str(icon_ico))
+            except Exception:
+                pass
+        elif icon_png.exists():
+            try:
+                icon_img = tk.PhotoImage(file=str(icon_png))
+                self.iconphoto(True, icon_img)
+            except Exception:
+                pass
+
     def _build_ui(self):
         # 1. Top Header Toolbar
         self.toolbar = tk.Frame(self, bg=DARK_THEME["surface"], padx=16, pady=10)
         self.toolbar.pack(fill="x", side="top")
 
-        # App Title
         lbl_app = tk.Label(
             self.toolbar,
             text="⚡ Mini_OCR",
@@ -98,12 +108,12 @@ class MainWindow(tk.Tk):
             fg=DARK_THEME["accent"],
             bg=DARK_THEME["surface"]
         )
-        lbl_app.pack(side="left", padx=(0, 20))
+        lbl_app.pack(side="left", padx=(0, 16))
 
         # Open File Button
         self.btn_open = tk.Button(
             self.toolbar,
-            text="📂 Open Image",
+            text="📂 Open File",
             font=FONT_MAIN,
             bg=DARK_THEME["surface_light"],
             fg=DARK_THEME["text_primary"],
@@ -132,7 +142,7 @@ class MainWindow(tk.Tk):
             cursor="hand2",
             command=self._paste_from_clipboard
         )
-        self.btn_paste.pack(side="left", padx=(0, 16))
+        self.btn_paste.pack(side="left", padx=(0, 12))
 
         # Snip & Copy Toggle Button
         self.btn_snip = tk.Button(
@@ -144,17 +154,17 @@ class MainWindow(tk.Tk):
             activebackground=DARK_THEME["accent"],
             activeforeground="#11111b",
             relief="flat",
-            padx=12,
+            padx=10,
             pady=4,
             cursor="hand2",
             command=self._toggle_snip_mode
         )
         self.btn_snip.pack(side="left", padx=(0, 6))
 
-        # Run OCR Full Button
+        # Run OCR Whole Document
         self.btn_ocr_all = tk.Button(
             self.toolbar,
-            text="🔍 OCR Whole Image",
+            text="🔍 OCR Document",
             font=FONT_BOLD,
             bg=DARK_THEME["accent"],
             fg="#11111b",
@@ -164,31 +174,31 @@ class MainWindow(tk.Tk):
             padx=14,
             pady=4,
             cursor="hand2",
-            command=self._run_ocr_full
+            command=self._run_ocr_multithreaded
         )
         self.btn_ocr_all.pack(side="left", padx=(0, 6))
 
-        # OCR Selection Button
-        self.btn_ocr_sel = tk.Button(
+        # Copy All Button
+        self.btn_copy_all = tk.Button(
             self.toolbar,
-            text="⚡ OCR Selection",
+            text="📋 Copy All Text",
             font=FONT_MAIN,
             bg=DARK_THEME["surface_light"],
             fg=DARK_THEME["text_primary"],
             activebackground=DARK_THEME["accent"],
             activeforeground="#11111b",
             relief="flat",
-            padx=10,
+            padx=12,
             pady=4,
             cursor="hand2",
-            command=self._run_ocr_selection
+            command=self._copy_all_document_text
         )
-        self.btn_ocr_sel.pack(side="left", padx=(0, 16))
+        self.btn_copy_all.pack(side="left", padx=(0, 12))
 
         # Preprocessing Toggles
         chk_pre = tk.Checkbutton(
             self.toolbar,
-            text="Enhance Contrast",
+            text="Enhance",
             variable=self.preprocess_enabled,
             font=FONT_MAIN,
             fg=DARK_THEME["text_secondary"],
@@ -231,20 +241,20 @@ class MainWindow(tk.Tk):
         )
         self.main_split.pack(fill="both", expand=True, padx=12, pady=12)
 
-        # Left: Interactive Canvas
+        # Left: Dynamic Scroll Canvas
         self.canvas_view = ImageCanvasView(
             self.main_split,
             on_box_click=self._on_box_clicked,
             on_selection_complete=self._on_selection_made
         )
-        self.main_split.add(self.canvas_view, minsize=350)
+        self.main_split.add(self.canvas_view, minsize=400)
 
         # Right: Extracted Text Panel
         self.text_panel = TextResultPanel(
             self.main_split,
-            on_copy_click=self._on_copy_text
+            on_copy_click=self._copy_all_document_text
         )
-        self.main_split.add(self.text_panel, minsize=300)
+        self.main_split.add(self.text_panel, minsize=320)
 
         # 3. Bottom Status Bar
         self.status_bar = tk.Frame(self, bg=DARK_THEME["surface"], padx=16, pady=6)
@@ -252,18 +262,22 @@ class MainWindow(tk.Tk):
 
         self.lbl_status = tk.Label(
             self.status_bar,
-            text="Ready. Open an image or press Ctrl+V to paste screenshot. Tip: Click any word on the image to copy it directly!",
-            font=("Segoe UI", 10),
+            text="Ready. Open or drag & drop images, PDFs, Word DOCX or PowerPoint PPTX files.",
+            font=FONT_MAIN,
             fg=DARK_THEME["text_secondary"],
             bg=DARK_THEME["surface"]
         )
         self.lbl_status.pack(side="left")
+
+        self.progress_bar = ttk.Progressbar(self.status_bar, orient="horizontal", mode="indeterminate", length=140)
 
     def _setup_keybindings(self):
         self.bind("<Control-v>", lambda e: self._paste_from_clipboard())
         self.bind("<Control-V>", lambda e: self._paste_from_clipboard())
         self.bind("<Control-o>", lambda e: self._open_file_dialog())
         self.bind("<Control-O>", lambda e: self._open_file_dialog())
+        self.bind("<Control-Shift-C>", lambda e: self._copy_all_document_text())
+        self.bind("<Control-Shift-c>", lambda e: self._copy_all_document_text())
         self.bind("<Escape>", lambda e: self.canvas_view.clear_selection())
 
     def _open_file_dialog(self):
@@ -281,94 +295,153 @@ class MainWindow(tk.Tk):
 
     def load_file_from_path(self, path: Path):
         try:
-            pages = DocumentLoader.load_all_pages_as_images(path)
+            pages, pre_results = DocumentLoader.load_document_smart(path)
             if not pages:
-                # Check for digital text only
-                native_text = DocumentLoader.extract_native_document_text(path)
-                if native_text:
-                    self.text_panel.set_result(OCRResult(blocks=[TextBlock(text=native_text, confidence=1.0)]))
-                    self.lbl_status.config(text=f"Loaded digital text from: {path.name}")
-                    return
                 raise ValueError("Could not extract pages or images from file.")
 
             self.loaded_pages = pages
-            self.current_image_path = path
-            self.current_image = pages[0]
-            self.canvas_view.set_document_pages(pages, page_index=0)
+            self.current_file_path = path
+            self.all_pages_text = {}
 
-            page_info = f" ({len(pages)} page{'s' if len(pages) > 1 else ''})" if len(pages) > 1 else ""
-            self.lbl_status.config(
-                text=f"Loaded: {path.name}{page_info}. Running OCR..."
-            )
-            # Auto-run OCR on open
-            self._run_ocr_full()
+            self.canvas_view.set_document_pages(pages)
+
+            # Pre-populate any native text extracted instantly (0ms)
+            pages_needing_ocr: List[int] = []
+            for p_idx in range(len(pages)):
+                if p_idx in pre_results:
+                    self.canvas_view.set_page_ocr_result(p_idx, pre_results[p_idx])
+                    self.all_pages_text[p_idx] = pre_results[p_idx].text
+                else:
+                    pages_needing_ocr.append(p_idx)
+
+            self._update_aggregated_text_panel()
+
+            if pages_needing_ocr:
+                page_info = f" ({len(pages)} page{'s' if len(pages) > 1 else ''})" if len(pages) > 1 else ""
+                self.lbl_status.config(
+                    text=f"Loaded: {path.name}{page_info}. Running OCR on {len(pages_needing_ocr)} scanned page(s)..."
+                )
+                self._run_ocr_for_pages(pages_needing_ocr)
+            else:
+                self.lbl_status.config(
+                    text=f"Loaded: {path.name}. Extracted 100% digital text directly (0ms OCR)!"
+                )
+                self.toast.show("Text Extracted Instantly!")
         except Exception as e:
             messagebox.showerror("Open Error", f"Could not load file:\n{e}")
 
     def _paste_from_clipboard(self):
         try:
-            image = ImageLoader.from_clipboard()
-            self.current_image = image
-            self.current_image_path = None
-            self.canvas_view.set_image(image)
+            image = DocumentLoader.from_clipboard()
+            self.loaded_pages = [image]
+            self.current_file_path = None
+            self.all_pages_text = {}
+            self.canvas_view.set_document_pages([image])
             self.lbl_status.config(
-                text=f"Pasted from clipboard ({image.width}x{image.height}px). Running OCR..."
+                text=f"Pasted from clipboard ({image.width}x{image.height}px). Processing..."
             )
-            self._run_ocr_full()
+            self._run_ocr_for_pages([0])
         except Exception as e:
             self.toast.show("No image in clipboard", duration_ms=2000, success=False)
 
-    def _run_ocr_full(self):
-        if self.current_image is None:
-            messagebox.showinfo("OCR", "Please open or paste an image first.")
+    def _run_ocr_multithreaded(self):
+        if not self.loaded_pages or self.is_processing:
+            return
+        self._run_ocr_for_pages(list(range(len(self.loaded_pages))))
+
+    def _run_ocr_for_pages(self, page_indices: List[int]):
+        if not page_indices or self.is_processing:
             return
 
-        self.lbl_status.config(text="Processing OCR...")
-        self.update_idletasks()
+        self.is_processing = True
+        self.btn_ocr_all.config(state="disabled")
+        self.progress_bar.pack(side="right", padx=6)
+        self.progress_bar.start(10)
 
-        try:
-            result = self.app.process_image(
-                source=self.current_image,
-                preprocess=self.preprocess_enabled.get()
-            )
-            self.canvas_view.set_ocr_result(result)
-            self.text_panel.set_result(result)
-            self.lbl_status.config(
-                text=f"Completed in {result.duration_seconds:.2f}s. Click any bounding box on the image to copy!"
-            )
-        except Exception as e:
-            messagebox.showerror("OCR Error", f"Failed to run OCR:\n{e}")
-            self.lbl_status.config(text="OCR failed.")
+        # Only activate loading spinner on pages actually undergoing OCR
+        for idx in page_indices:
+            self.canvas_view.set_page_loading(idx, True)
 
-    def _run_ocr_selection(self):
-        crop_box = self.canvas_view.get_selected_crop_box()
-        if not crop_box or self.current_image is None:
-            messagebox.showinfo("Selection OCR", "Please draw a selection box over the image first.")
+        def _bg_task():
+            total = len(page_indices)
+            completed_count = 0
+
+            for p_idx in page_indices:
+                if p_idx < len(self.loaded_pages):
+                    page_img = self.loaded_pages[p_idx]
+                    res = self.app.process_image(
+                        source=page_img,
+                        preprocess=self.preprocess_enabled.get()
+                    )
+                    completed_count += 1
+                    self.all_pages_text[p_idx] = res.text
+                    self.after(0, lambda p=p_idx, r=res, c=completed_count, t=total: self._on_page_ocr_completed(p, r, c, t))
+
+            self.after(0, self._on_all_ocr_finished)
+
+        threading.Thread(target=_bg_task, daemon=True).start()
+
+    def _on_page_ocr_completed(self, page_idx: int, result: OCRResult, completed_count: int, total_pages: int):
+        self.canvas_view.set_page_ocr_result(page_idx, result)
+        self._update_aggregated_text_panel()
+        self.lbl_status.config(text=f"Processed page {completed_count}/{total_pages}...")
+
+    def _on_all_ocr_finished(self):
+        self.is_processing = False
+        self.btn_ocr_all.config(state="normal")
+        self.progress_bar.stop()
+        self.progress_bar.pack_forget()
+        self.lbl_status.config(text=f"OCR complete for all {len(self.loaded_pages)} page(s). Click any box or 'Copy All Text'.")
+        self.toast.show("OCR Complete!")
+
+    def _update_aggregated_text_panel(self):
+        if not self.all_pages_text:
             return
+        combined = []
+        for p_idx in range(len(self.loaded_pages)):
+            if p_idx in self.all_pages_text:
+                if len(self.loaded_pages) > 1:
+                    combined.append(f"--- Page {p_idx + 1} ---\n{self.all_pages_text[p_idx]}")
+                else:
+                    combined.append(self.all_pages_text[p_idx])
+        self.text_panel.set_custom_text("\n\n".join(combined))
 
-        self._execute_crop_ocr(crop_box, auto_copy=False)
-
-    def _execute_crop_ocr(self, crop_box: BoundingBox, auto_copy: bool = False):
-        try:
-            result = self.app.process_image(
-                source=self.current_image,
-                crop_box=crop_box,
-                preprocess=self.preprocess_enabled.get()
-            )
-            self.text_panel.set_result(result)
-
-            if auto_copy and result.text:
-                self.app.copy_text_to_clipboard(result.text)
-                self.toast.show(f"Snip Copied: '{result.text[:30]}...'" if len(result.text) > 30 else f"Snip Copied: '{result.text}'")
-
-            self.lbl_status.config(text=f"Selection OCR completed in {result.duration_seconds:.2f}s.")
-        except Exception as e:
-            messagebox.showerror("OCR Error", f"Selection OCR failed:\n{e}")
+    def _copy_all_document_text(self, text: Optional[str] = None):
+        """Copies all text extracted from all pages in the document to clipboard."""
+        full_text = self.text_panel.get_text()
+        if full_text:
+            self.app.copy_text_to_clipboard(full_text)
+            self.toast.show(f"Copied all text ({len(full_text.split())} words)!")
+            self.lbl_status.config(text=f"All {len(full_text.split())} words copied to system clipboard.")
+        else:
+            self.toast.show("No text to copy", success=False)
 
     def _on_selection_made(self, crop_box: BoundingBox):
         if self.snip_mode.get():
-            # If in Snip & Copy mode, immediately OCR the selection and copy to clipboard!
-            self._execute_crop_ocr(crop_box, auto_copy=True)
+            page_idx = self.canvas_view.selection_page_idx
+            if page_idx < len(self.loaded_pages):
+                page_img = self.loaded_pages[page_idx]
+
+                # Run Selection OCR in background thread (never blocks UI)
+                def _bg_crop_ocr():
+                    try:
+                        res = self.app.process_image(
+                            source=page_img,
+                            crop_box=crop_box,
+                            preprocess=self.preprocess_enabled.get()
+                        )
+                        if res.text:
+                            self.app.copy_text_to_clipboard(res.text)
+                            snippet = res.text if len(res.text) <= 30 else f"{res.text[:27]}..."
+                            self.after(0, lambda: self._on_snip_completed(snippet, res.text))
+                    except Exception as e:
+                        self.after(0, lambda: self.toast.show(f"Snip failed: {e}", success=False))
+
+                threading.Thread(target=_bg_crop_ocr, daemon=True).start()
+
+    def _on_snip_completed(self, snippet: str, full_text: str):
+        self.toast.show(f"Snip Copied: '{snippet}'")
+        self.lbl_status.config(text=f"Snip Copied '{full_text}'")
 
     def _on_box_clicked(self, block: TextBlock):
         """Direct Copy From Image: copies clicked word/line to clipboard."""
@@ -378,18 +451,13 @@ class MainWindow(tk.Tk):
             self.toast.show(f"Copied: '{snippet}'")
             self.lbl_status.config(text=f"Copied '{block.text}' to clipboard.")
 
-    def _on_copy_text(self, text: str):
-        self.app.copy_text_to_clipboard(text)
-        self.toast.show("All text copied to clipboard!")
-        self.lbl_status.config(text="All text copied to clipboard.")
-
     def _toggle_snip_mode(self):
         is_active = not self.snip_mode.get()
         self.snip_mode.set(is_active)
         if is_active:
             self.btn_snip.config(bg=DARK_THEME["accent"], fg="#11111b")
-            self.toast.show("Snip & Copy Active: Drag over any text to auto-copy!")
-            self.lbl_status.config(text="Snip & Copy mode: Drag a rectangle over any image area to immediately copy its text.")
+            self.toast.show("Snip & Copy Active: Drag over any page to auto-copy!")
+            self.lbl_status.config(text="Snip & Copy mode: Drag a rectangle over any page to immediately copy its text.")
         else:
             self.btn_snip.config(bg=DARK_THEME["surface_light"], fg=DARK_THEME["text_primary"])
             self.lbl_status.config(text="Snip & Copy deactivated.")
@@ -398,5 +466,5 @@ class MainWindow(tk.Tk):
         new_engine = self.engine_var.get()
         self.app = OCRApp(engine_name=new_engine)
         self.toast.show(f"Switched engine to {new_engine}")
-        if self.current_image:
-            self._run_ocr_full()
+        if self.loaded_pages:
+            self._run_ocr_multithreaded()

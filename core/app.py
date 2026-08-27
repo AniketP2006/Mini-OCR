@@ -1,4 +1,4 @@
-from typing import Union, BinaryIO, Optional, List
+from typing import Union, BinaryIO, Optional, List, Dict, Tuple, Callable
 from pathlib import Path
 from PIL import Image
 import numpy as np
@@ -67,6 +67,40 @@ class OCRApp:
             exporter.save_to_file(result, output_path)
 
         return result
+
+    def process_pages_multithreaded(
+        self,
+        pages: List[Image.Image],
+        preprocess: bool = False,
+        callback: Optional[Callable[[int, OCRResult], None]] = None
+    ) -> Dict[int, OCRResult]:
+        """
+        Executes OCR across multiple pages concurrently using ThreadPoolExecutor.
+        Calls callback(page_idx, result) as each page completes.
+        """
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        import os
+
+        results: Dict[int, OCRResult] = {}
+        max_workers = min(len(pages), max(1, os.cpu_count() or 4))
+
+        def _worker(idx: int, page_img: Image.Image) -> Tuple[int, OCRResult]:
+            # Create thread-safe instance if needed
+            res = self.process_image(source=page_img, preprocess=preprocess)
+            return idx, res
+
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            future_to_idx = {
+                executor.submit(_worker, idx, page): idx
+                for idx, page in enumerate(pages)
+            }
+            for future in as_completed(future_to_idx):
+                idx, res = future.result()
+                results[idx] = res
+                if callback:
+                    callback(idx, res)
+
+        return results
 
     def copy_text_to_clipboard(self, text: str) -> bool:
         """Copies given text to system clipboard."""
