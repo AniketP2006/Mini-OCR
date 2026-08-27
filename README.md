@@ -143,6 +143,44 @@ for block in result.blocks:
 
 ---
 
+## AI Agent Integration & Vision Token Savings
+
+Sending raw images and screenshots directly to commercial Multimodal LLMs (such as GPT-4o, Claude 3.5 Sonnet, or Gemini) incurs significant token overhead:
+
+### Token Cost Comparison
+
+| Document Type | Raw Image Sent to Vision LLM | Local Mini_OCR Text Extracted | Token Reduction |
+| :--- | :--- | :--- | :--- |
+| **Standard Screenshot (1080p)** | ~1,600 – 2,500 vision tokens | ~80 – 150 text tokens | **~94% Reduction** |
+| **Full Page Text Document** | ~2,500 – 3,500 vision tokens | ~200 – 400 text tokens | **~90% Reduction** |
+| **Cropped Snippet / Badge** | ~800 – 1,200 vision tokens | ~15 – 50 text tokens | **~97% Reduction** |
+| **Multi-Turn Chat (5 turns)** | ~10,000+ vision tokens | ~500 – 1,000 text tokens | **~92% Total Savings** |
+
+By running Mini_OCR locally on device hardware ($0 compute cost), downstream AI agents and RAG pipelines receive clean text payloads, drastically lowering API expenses and preventing context window bloat.
+
+### Adding Mini_OCR as an AI Agent Skill
+
+To integrate Mini_OCR into agent frameworks (such as Antigravity, AutoGen, or custom agent runbooks), create `.agents/skills/local-ocr/SKILL.md` in your target repository:
+
+```markdown
+---
+name: local-ocr
+description: >-
+  Extract text, tables, or document content from local images (PNG, JPG, BMP, WebP)
+  using the offline Mini_OCR engine to avoid vision token consumption.
+---
+
+# Local OCR Skill
+
+Run the standalone CLI binary via shell:
+
+```bash
+mini_ocr.exe --image "path/to/image.png"
+```
+```
+
+---
+
 ## Standalone Executables and Packaging
 
 Build standalone Windows executables using the included PyInstaller specifications:
