@@ -4,6 +4,29 @@ A lightweight, modular, and cross-platform Optical Character Recognition (OCR) a
 
 ---
 
+## Table of Contents
+
+- [Download Pre-Compiled Windows Releases (v1.2.0)](#download-pre-compiled-windows-releases-v120)
+- [Overview](#overview)
+- [Key Features in v1.2.0](#key-features-in-v120)
+- [Architecture and Project Structure](#architecture-and-project-structure)
+- [Installation and Setup](#installation-and-setup)
+- [Usage Guide](#usage-guide)
+  - [1. Desktop GUI Application](#1-desktop-gui-application)
+  - [2. Headless CLI Engine](#2-headless-cli-engine)
+  - [3. Programmatic Python API](#3-programmatic-python-api-ai-and-automation-integration)
+- [AI Agent Integration & Vision Token Savings](#ai-agent-integration--vision-token-savings)
+  - [Token Cost Comparison](#token-cost-comparison)
+  - [Adding Mini_OCR as an AI Agent Skill](#adding-mini_ocr-as-an-ai-agent-skill)
+- [Standalone Executables and Packaging](#standalone-executables-and-packaging)
+  - [Windows Installer (Setup.exe)](#windows-installer-setupexe)
+- [Verification and Testing](#verification-and-testing)
+- [Open Source Credits and Third-Party Licenses](#open-source-credits-and-third-party-licenses)
+- [Disclaimer](#disclaimer)
+- [License](#license)
+
+---
+
 ## Download Pre-Compiled Windows Releases (v1.2.0)
 
 Pre-built standalone executables for Windows 10/11 are available on the [**GitHub Releases Page**](https://github.com/AniketP2006/Mini-OCR/releases/tag/v1.2.0):
@@ -98,21 +121,22 @@ pip install -r requirements.txt
 
 ## Usage Guide
 
-### 1. Launching the Desktop GUI
+### 1. Desktop GUI Application
 
 ```bash
 python main.py
 ```
 
-- **Open File**: Click **Open Image or Document** or press `Ctrl + O` to open images, PDFs, DOCX, or PPTX files.
+- **Open File**: Click **Open File** or press `Ctrl + O` to open images, PDFs, DOCX, or PPTX files.
 - **Paste Screenshot**: Press `Ctrl + V` to paste an image directly from the system clipboard.
 - **Click-to-Copy**: Click any detected word or line on the image to copy it directly.
-- **Snip-and-Copy**: Toggle the **Snip & Copy** button and drag over any portion of the image to auto-copy its text.
-- **Export**: Click **Save As...** to export to `.txt`, `.json`, or `.md`.
+- **Snip-and-Copy**: Toggle the **Snip & Copy** button and drag over any portion of the page to auto-copy its text.
+- **Copy All Text**: Click **Copy All Text** (or press `Ctrl + Shift + C`) to copy all recognized document text.
+- **Export**: Click **Save As...** in the right panel to export recognized content to `.txt`, `.json`, or `.md`.
 
 ---
 
-### 2. Running the Headless CLI
+### 2. Headless CLI Engine
 
 The CLI operates independently of any GUI libraries and extracts text from images, PDFs, DOCX, and PPTX files directly to `stdout` or designated files.
 
@@ -251,6 +275,12 @@ Mini_OCR is built with the support of the open-source software ecosystem. We ack
 - **OpenCV Python** ([Apache License 2.0](https://github.com/opencv/opencv/blob/master/LICENSE)): Computer vision and image processing algorithms.
 - **Pyperclip** ([BSD 3-Clause License](https://github.com/asweigart/pyperclip/blob/master/LICENSE.txt)): Cross-platform clipboard management utility.
 - **PyTesseract** ([Apache License 2.0](https://github.com/madmaze/pytesseract/blob/master/LICENSE)): Optional Python wrapper for Google Tesseract OCR.
+
+---
+
+## Disclaimer
+
+Mini_OCR is provided for text extraction, document processing, and AI workflow automation. Optical character recognition accuracy depends on source image quality, document resolution, lighting conditions, and typography. Users are advised to review and verify mission-critical, legal, or financial document outputs independently. The software is provided "as is" without warranty of any kind under the MIT License.
 
 ---
 
